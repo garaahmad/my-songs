@@ -19,6 +19,9 @@
   .row.playing .t{color:var(--acc)}
   .row .meta{color:var(--dim);font-size:13px;white-space:nowrap}
   .fav-on{color:var(--warn)}
+  .catbar{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 4px}
+  .catbar .on{color:var(--warn);text-decoration:underline}
+  select{background:#111;color:var(--dim);border:1px solid #2a2a2a;font:inherit;font-size:13px;max-width:130px}
   input[type=text],input[type=password]{background:#111;color:var(--fg);border:1px solid #333;font:inherit;padding:6px 8px;width:100%}
   input[type=file]{font:inherit;color:var(--dim);max-width:100%}
   .box{border:1px solid #2a2a2a;padding:14px;margin:22px 0}
@@ -40,6 +43,8 @@
   just the songs I love, while ${'${task}'}.`;
 }</pre>
 <p class="ar" dir="rtl" lang="ar">صوت بس، بدون فيديو. ارفع ملفاتك الصوتية (MP3 / Opus / M4A) واسمعها من هون.</p>
+<nav class="catbar" id="catbar" aria-label="catalogs"></nav>
+<p class="dim" id="catTools"></p>
 <p>
   <button id="favFilter">[favourites: off]</button>
   <button id="shuffleBtn">[random: off]</button>
@@ -53,11 +58,17 @@
   <input type="file" id="file" accept="audio/*,.mp3,.opus,.m4a,.aac,.wav,.flac,.ogg">
   <label for="title">title (optional — اختياري)</label>
   <input type="text" id="title" placeholder="song title">
-  <label for="token">admin token</label>
+  <label for="upCat">catalog — الكتالوج</label>
+  <select id="upCat"></select>
+  <div id="tokenRow">
+  <label for="token">admin token (مرة وحدة، وبعدها بيفتكره هالجهاز)</label>
   <input type="password" id="token" autocomplete="current-password" placeholder="••••••••">
+  </div>
+  <p id="adminRow" hidden><span class="dim">// admin remembered on this device</span> <button id="logoutBtn">[logout]</button></p>
   <p><button id="uploadBtn">[upload]</button> <span class="dim">بيتحول تلقائيًا لـ Opus خفيف عشان المساحة والسرعة</span></p>
   <p id="msg" role="status"></p>
 </div>
+<p class="ar" dir="rtl" lang="ar">الموقع بيتعرّف على جهازك بكوكي، فبيفتكر مفضّلتك وآخر أغنية ووين وقّفت. مسح الكوكيز بيصفّر هالتعرّف.</p>
 <p class="dim">// space = play/pause · ←/→ = prev/next · ↑/↓ = volume</p>
 </main>
 <div id="bar"><div class="in">
@@ -75,29 +86,85 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const audio = $('#audio');
-let songs = [], current = -1, shuffle = false, favOnly = false;
+let songs = [], catalogs = [], current = -1, shuffle = false, favOnly = false;
+let activeCat = 'all', admin = false;
 let favs = new Set(JSON.parse(localStorage.getItem('mysongs-favs') || '[]'));
-$('#token').value = localStorage.getItem('mysongs-token') || '';
 const fmt = s => !isFinite(s) || s == null ? '0:00' : Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const visible = () => songs.map((s,i)=>[s,i]).filter(([s]) => !favOnly || favs.has(s.id));
+const visible = () => songs.map((s,i)=>[s,i]).filter(([s]) =>
+  (activeCat === 'all' || s.catalogId === activeCat) && (!favOnly || favs.has(s.id)));
+let saveTimer = null;
+function saveDevice(patch) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => fetch('/api/device-state', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify(patch)}).catch(()=>{}), 600);
+}
+function renderCats() {
+  const count = id => songs.filter(s => id === 'all' || s.catalogId === id).length;
+  $('#catbar').innerHTML =
+    `<button data-cat="all" class="${activeCat==='all'?'on':''}">[all ${count('all')}]</button>` +
+    catalogs.map(c => `<button data-cat="${c.id}" class="${activeCat===c.id?'on':''}" dir="auto">[${esc(c.name)} ${count(c.id)}]</button>`).join('') +
+    `<button id="addCat">[+ catalog]</button>`;
+  const cur = catalogs.find(c => c.id === activeCat);
+  $('#catTools').innerHTML = cur
+    ? `<button id="renCat">[rename]</button> <button id="delCat">[delete catalog]</button>` : '';
+  $('#upCat').innerHTML = `<option value="">— بدون كتالوج —</option>` +
+    catalogs.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  if (activeCat !== 'all') $('#upCat').value = activeCat;
+}
 function render() {
+  renderCats();
   const rows = visible();
-  $('#count').textContent = songs.length ? `// ${songs.length} song${songs.length>1?'s':''}` : '';
+  $('#count').textContent = songs.length ? `// ${rows.length}/${songs.length}` : '';
   $('#empty').hidden = rows.length > 0;
   $('#list').innerHTML = rows.map(([s,i]) => `
     <div class="row${i===current?' playing':''}">
       <button data-play="${i}">[${i===current && !audio.paused ? 'pause' : 'play'}]</button>
       <span class="t" dir="auto">${esc(s.title)}</span>
       <span class="meta">${s.duration ? fmt(s.duration) : ''}</span>
+      <select data-move="${s.id}" aria-label="move to catalog">
+        <option value="">—</option>
+        ${catalogs.map(c=>`<option value="${c.id}"${s.catalogId===c.id?' selected':''}>${esc(c.name)}</option>`).join('')}
+      </select>
       <button data-fav="${s.id}" class="${favs.has(s.id)?'fav-on':''}">[fav${favs.has(s.id)?' *':''}]</button>
       <button data-del="${s.id}">[x]</button>
     </div>`).join('');
 }
-async function load() {
-  try { songs = (await (await fetch('/api/songs')).json()).songs || []; }
-  catch { $('#msg').textContent = 'could not load songs — جرّب refresh'; }
+async function load(resume) {
+  try {
+    const d = await (await fetch('/api/state')).json();
+    songs = d.songs || []; catalogs = d.catalogs || []; admin = !!d.admin;
+    if (d.device) {
+      if (Array.isArray(d.device.favourites) && d.device.favourites.length) favs = new Set(d.device.favourites);
+      activeCat = d.device.lastCatalog || 'all';
+      if (activeCat !== 'all' && !catalogs.some(c=>c.id===activeCat)) activeCat = 'all';
+      shuffle = !!d.device.random;
+      $('#shuffleBtn').textContent = `[random: ${shuffle?'on':'off'}]`;
+      if (Number.isFinite(d.device.volume)) audio.volume = d.device.volume;
+      if (resume && d.device.lastSong) {
+        const i = songs.findIndex(s => s.id === d.device.lastSong);
+        if (i >= 0) {
+          current = i; audio.src = '/audio/' + songs[i].id; audio.preload = 'metadata';
+          audio.addEventListener('loadedmetadata', () => {
+            if (d.device.position > 5 && d.device.position < audio.duration - 5) audio.currentTime = d.device.position;
+          }, {once:true});
+          $('#now').textContent = '// resume: ' + songs[i].title + ' @ ' + fmt(d.device.position) + ' — اضغط [play]';
+        }
+      }
+    }
+  } catch { $('#msg').textContent = 'could not load songs — جرّب refresh'; }
+  $('#tokenRow').hidden = admin; $('#adminRow').hidden = !admin;
   render();
+}
+async function ensureAdmin() {
+  if (admin) return true;
+  const token = $('#token').value.trim();
+  if (!token) { $('#msg').textContent = 'admin token required — حط الـ token'; return false; }
+  const r = await fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({token})});
+  if (!r.ok) { $('#msg').textContent = 'bad token — الـ token غلط'; return false; }
+  admin = true; $('#tokenRow').hidden = true; $('#adminRow').hidden = false;
+  return true;
 }
 function playAt(i) {
   if (i < 0 || i >= songs.length) return;
@@ -107,6 +174,7 @@ function playAt(i) {
   audio.play().catch(()=>{ $('#msg').textContent = 'playback blocked — اضغط [play] مرة تانية'; });
   $('#now').textContent = '// now: ' + songs[i].title;
   document.title = '▶ ' + songs[i].title;
+  saveDevice({lastSong: songs[i].id, position: 0});
   render();
 }
 function step(d) {
@@ -115,33 +183,86 @@ function step(d) {
   const pos = rows.findIndex(([,i]) => i === current);
   playAt(rows[(pos + d + rows.length) % rows.length][1]);
 }
+$('#catbar').addEventListener('click', async e => {
+  if (e.target.id === 'addCat') {
+    const name = prompt('catalog name — اسم الكتالوج'); if (!name) return;
+    if (!await ensureAdmin()) return;
+    const r = await fetch('/api/catalogs', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name})});
+    $('#msg').textContent = r.ok ? 'catalog added.' : 'failed: ' + r.status;
+    if (r.ok) load(false);
+    return;
+  }
+  const b = e.target.closest('[data-cat]'); if (!b) return;
+  activeCat = b.dataset.cat; saveDevice({lastCatalog: activeCat}); render();
+});
+$('#catTools').addEventListener('click', async e => {
+  const cur = catalogs.find(c => c.id === activeCat); if (!cur) return;
+  if (e.target.id === 'renCat') {
+    const name = prompt('new name — الاسم الجديد', cur.name); if (!name) return;
+    if (!await ensureAdmin()) return;
+    const r = await fetch('/api/catalogs/' + cur.id, {method:'PATCH',
+      headers:{'Content-Type':'application/json'}, body: JSON.stringify({name})});
+    if (r.ok) load(false); else $('#msg').textContent = 'rename failed: ' + r.status;
+  }
+  if (e.target.id === 'delCat') {
+    if (!confirm('delete catalog "' + cur.name + '"? songs stay in [all]. حذف الكتالوج؟ الأغاني بتضل.')) return;
+    if (!await ensureAdmin()) return;
+    const r = await fetch('/api/catalogs/' + cur.id, {method:'DELETE'});
+    if (r.ok) { activeCat = 'all'; saveDevice({lastCatalog:'all'}); load(false); }
+    else $('#msg').textContent = 'delete failed: ' + r.status;
+  }
+});
 $('#list').addEventListener('click', async e => {
   const play = e.target.closest('[data-play]'), fav = e.target.closest('[data-fav]'), del = e.target.closest('[data-del]');
   if (play) playAt(+play.dataset.play);
   if (fav) { favs.has(fav.dataset.fav) ? favs.delete(fav.dataset.fav) : favs.add(fav.dataset.fav);
-    localStorage.setItem('mysongs-favs', JSON.stringify([...favs])); render(); }
+    localStorage.setItem('mysongs-favs', JSON.stringify([...favs]));
+    saveDevice({favourites: [...favs]}); render(); }
   if (del) {
     if (!confirm('delete this song? حذف الأغنية؟')) return;
-    const r = await fetch('/api/songs/' + del.dataset.del, { method:'DELETE', headers:{'x-admin-token':$('#token').value.trim()} });
-    $('#msg').textContent = r.ok ? 'deleted.' : 'delete failed — تأكد من الـ token';
-    if (r.ok) load();
+    if (!await ensureAdmin()) return;
+    const r = await fetch('/api/songs/' + del.dataset.del, {method:'DELETE'});
+    $('#msg').textContent = r.ok ? 'deleted.' : 'delete failed: ' + r.status;
+    if (r.ok) load(false);
   }
 });
+$('#list').addEventListener('change', async e => {
+  const sel = e.target.closest('[data-move]'); if (!sel) return;
+  if (!await ensureAdmin()) { load(false); return; }
+  const r = await fetch('/api/songs/' + sel.dataset.move + '/catalog', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({catalogId: sel.value || null})});
+  $('#msg').textContent = r.ok ? 'moved.' : 'move failed: ' + r.status;
+  load(false);
+});
+$('#logoutBtn').onclick = async () => {
+  await fetch('/api/logout', {method:'POST'});
+  admin = false; $('#token').value = '';
+  $('#tokenRow').hidden = false; $('#adminRow').hidden = true;
+  $('#msg').textContent = 'logged out on this device.';
+};
 $('#playBtn').onclick = () => current >= 0 ? (audio.paused ? audio.play() : audio.pause()) : (visible()[0] && playAt(visible()[0][1]));
 $('#nextBtn').onclick = () => step(1);
 $('#prevBtn').onclick = () => step(-1);
-$('#shuffleBtn').onclick = e => { shuffle = !shuffle; e.target.textContent = `[random: ${shuffle?'on':'off'}]`; };
+$('#shuffleBtn').onclick = e => { shuffle = !shuffle; e.target.textContent = `[random: ${shuffle?'on':'off'}]`; saveDevice({random: shuffle}); };
 $('#favFilter').onclick = e => { favOnly = !favOnly; e.target.textContent = `[favourites: ${favOnly?'on':'off'}]`; render(); };
 audio.addEventListener('play', () => { $('#playBtn').textContent = '[pause]'; render(); });
-audio.addEventListener('pause', () => { $('#playBtn').textContent = '[play]'; render(); });
+audio.addEventListener('pause', () => { $('#playBtn').textContent = '[play]';
+  if (current >= 0) saveDevice({lastSong: songs[current].id, position: audio.currentTime}); render(); });
 audio.addEventListener('ended', () => step(1));
+audio.addEventListener('volumechange', () => saveDevice({volume: audio.volume}));
+let lastSave = 0;
 audio.addEventListener('timeupdate', () => {
   $('#time').textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
   if (audio.duration) $('#seek').value = Math.round(audio.currentTime / audio.duration * 1000);
+  if (current >= 0 && Date.now() - lastSave > 10000) {
+    lastSave = Date.now();
+    saveDevice({lastSong: songs[current].id, position: audio.currentTime});
+  }
 });
 $('#seek').addEventListener('input', e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; });
 document.addEventListener('keydown', e => {
-  if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); $('#playBtn').click(); }
   if (e.key === 'ArrowRight') step(1);
   if (e.key === 'ArrowLeft') step(-1);
@@ -149,23 +270,22 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowDown') { e.preventDefault(); audio.volume = Math.max(0, audio.volume - .1); }
 });
 $('#uploadBtn').onclick = async () => {
-  const f = $('#file').files[0], token = $('#token').value.trim();
+  const f = $('#file').files[0];
   if (!f) { $('#msg').textContent = 'choose a file first — اختار ملف'; return; }
-  if (!token) { $('#msg').textContent = 'admin token required — حط الـ token'; return; }
-  localStorage.setItem('mysongs-token', token);
+  if (!await ensureAdmin()) return;
   $('#msg').textContent = 'uploading… عم يرفع ويحوّل';
   try {
     const r = await fetch('/api/upload', { method:'POST', body:f, headers:{
-      'x-admin-token': token,
       'x-file-name': encodeURIComponent(f.name),
       'x-title': encodeURIComponent($('#title').value.trim()),
+      'x-catalog-id': $('#upCat').value,
     }});
     const d = await r.json().catch(()=>({}));
     $('#msg').textContent = r.ok ? 'added: ' + d.song.title : 'failed: ' + (d.error || r.status);
-    if (r.ok) { $('#file').value=''; $('#title').value=''; load(); }
+    if (r.ok) { $('#file').value=''; $('#title').value=''; load(false); }
   } catch { $('#msg').textContent = 'upload failed — الشبكة؟'; }
 };
-load();
+load(true);
 </script>
 </body>
 </html>
