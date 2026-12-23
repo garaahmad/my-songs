@@ -1,0 +1,1 @@
+{"description":"Audio-only terminal-style personal player. Upload your own audio files; no video.","engines":{"node":">=20"},"main":"server.js","name":"my-songs","private":true,"scripts":{"start":"node server.js"},"version":"2.0.0"}

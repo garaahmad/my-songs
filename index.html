@@ -4,304 +4,168 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mySongs();</title>
-<meta name="description" content="Ahmad's songs, one simple list. Paste a YouTube link, press play.">
-<link rel="preconnect" href="https://www.youtube-nocookie.com">
-<link rel="preconnect" href="https://www.youtube.com">
-<link rel="preconnect" href="https://i.ytimg.com">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext y='13' font-size='13'%3E%E2%99%AA%3C/text%3E%3C/svg%3E">
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#fdfdfa;color:#111;font:15px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
-main{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
-a{color:#0645ad;text-decoration:none}
-a:hover,a:focus-visible{text-decoration:underline}
-button{font:inherit;background:none;border:0;padding:0;color:#0645ad;cursor:pointer}
-button:hover,button:focus-visible{text-decoration:underline}
-button:disabled{color:#999;cursor:default;text-decoration:none}
-:focus-visible{outline:2px solid #0645ad;outline-offset:2px}
-header pre{margin:0 0 6px;font:inherit;white-space:pre-wrap}
-.ar{color:#555}
-.grid{display:grid;grid-template-columns:360px 1fr;gap:36px;margin-top:26px;align-items:start}
-@media(max-width:760px){.grid{grid-template-columns:1fr;gap:24px}}
-#playerBox{aspect-ratio:16/9;background:#111;color:#ddd;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;width:100%}
-#playerBox iframe{width:100%;height:100%;border:0;display:block}
-#playerBox.has-player{padding:0}
-.controls{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 14px}
-#nowPlaying{margin-top:10px;min-height:1.55em;overflow-wrap:anywhere}
-#notice{margin-top:10px;color:#8a4b00;min-height:1.55em}
-form{margin:0 0 18px}
-label{display:block;margin-bottom:6px}
-input[type=text],input[type=url]{font:inherit;width:100%;padding:8px;border:1px solid #bbb;background:#fff;color:#111;border-radius:0}
-.row{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
-.row input{flex:1;min-width:180px}
-ol{margin:0;padding-left:2.2em}
-li{padding:7px 0;border-bottom:1px dotted #ccc;overflow-wrap:anywhere}
-li.current{background:#fff7d6}
-.song-title{color:#111}
-.channel{color:#666;font-size:.92em}
-.actions{display:inline-flex;flex-wrap:wrap;gap:4px 10px;margin-left:8px}
-[dir=rtl]{unicode-bidi:plaintext}
-.empty{color:#555}
-.tools{margin-top:22px;display:flex;flex-wrap:wrap;gap:6px 16px}
-footer{margin-top:44px;color:#777;font-size:.92em}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  :root{--bg:#0a0a0a;--fg:#d6d6d6;--dim:#777;--acc:#7ee787;--warn:#e3b341}
+  *{box-sizing:border-box}
+  body{background:var(--bg);color:var(--fg);font:15px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0;padding:28px 20px 120px}
+  main{max-width:820px;margin:0 auto}
+  pre{margin:0 0 8px;white-space:pre-wrap}
+  .dim{color:var(--dim)} .ar{color:var(--dim)}
+  button{color:var(--acc);background:none;border:0;font:inherit;cursor:pointer;padding:0}
+  button:hover{text-decoration:underline}
+  button:focus-visible,input:focus-visible{outline:1px dashed var(--acc);outline-offset:2px}
+  .row{display:flex;gap:10px;align-items:baseline;padding:3px 0;border-bottom:1px dotted #222}
+  .row .t{flex:1;min-width:0;overflow-wrap:anywhere}
+  .row.playing .t{color:var(--acc)}
+  .row .meta{color:var(--dim);font-size:13px;white-space:nowrap}
+  .fav-on{color:var(--warn)}
+  input[type=text],input[type=password]{background:#111;color:var(--fg);border:1px solid #333;font:inherit;padding:6px 8px;width:100%}
+  input[type=file]{font:inherit;color:var(--dim);max-width:100%}
+  .box{border:1px solid #2a2a2a;padding:14px;margin:22px 0}
+  .box h2{font-size:15px;margin:0 0 10px;font-weight:normal;color:var(--dim)}
+  label{display:block;margin:8px 0 3px;color:var(--dim);font-size:13px}
+  #msg{min-height:1.65em;color:var(--warn)}
+  #bar{position:fixed;left:0;right:0;bottom:0;background:#0d0d0d;border-top:1px solid #2a2a2a;padding:10px 20px}
+  #bar .in{max-width:820px;margin:0 auto}
+  #now{overflow-wrap:anywhere}
+  #seek{width:100%;accent-color:var(--acc);height:18px}
+  .ctl{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline}
+  @media(max-width:560px){body{font-size:14px;padding:18px 12px 130px}}
 </style>
 </head>
 <body>
 <main>
-<header>
 <pre>function mySongs(task = 'listening') {
-  return `Songs I love, kept in one simple list
-  for ${task} — paste a link, press play.`;
+  return `audio only. no video, no noise.
+  just the songs I love, while ${'${task}'}.`;
 }</pre>
-<div class="ar" dir="rtl" lang="ar">أغاني بحبها، بمكان واحد بسيط. الزق رابط يوتيوب واضغط play.</div>
-</header>
-
-<div class="grid">
-<section aria-label="Player">
-<div id="playerBox"><span>// nothing playing yet<br><span dir="rtl" lang="ar">لسه ما في شي شغال — اختار أغنية واضغط [play]</span></span></div>
-<div class="controls">
-<button id="prevBtn" type="button">[prev]</button>
-<button id="playBtn" type="button">[play]</button>
-<button id="nextBtn" type="button">[next]</button>
-<button id="randomBtn" type="button" aria-pressed="false">[random: off]</button>
-<button id="favFilterBtn" type="button" aria-pressed="false">[favourites]</button>
+<p class="ar" dir="rtl" lang="ar">صوت بس، بدون فيديو. ارفع ملفاتك الصوتية (MP3 / Opus / M4A) واسمعها من هون.</p>
+<p>
+  <button id="favFilter">[favourites: off]</button>
+  <button id="shuffleBtn">[random: off]</button>
+  <span class="dim" id="count"></span>
+</p>
+<div id="list"></div>
+<p id="empty" class="dim" hidden>// nothing here yet — ارفع أول أغنية تحت</p>
+<div class="box">
+  <h2>// upload — رفع أغنية من جهازك</h2>
+  <label for="file">file (mp3 / opus / m4a / aac / wav / flac, max 50MB)</label>
+  <input type="file" id="file" accept="audio/*,.mp3,.opus,.m4a,.aac,.wav,.flac,.ogg">
+  <label for="title">title (optional — اختياري)</label>
+  <input type="text" id="title" placeholder="song title">
+  <label for="token">admin token</label>
+  <input type="password" id="token" autocomplete="current-password" placeholder="••••••••">
+  <p><button id="uploadBtn">[upload]</button> <span class="dim">بيتحول تلقائيًا لـ Opus خفيف عشان المساحة والسرعة</span></p>
+  <p id="msg" role="status"></p>
 </div>
-<div id="nowPlaying" aria-live="polite"></div>
-<div id="notice" role="status" aria-live="polite"></div>
-</section>
-
-<section aria-label="Songs">
-<form id="addForm">
-<label for="urlInput">add a song <span class="ar" dir="rtl" lang="ar">— الزق رابط الأغنية من يوتيوب</span></label>
-<div class="row" style="margin-top:0">
-<input id="urlInput" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" required>
-<button type="submit">[add]</button>
-</div>
-<div class="row" id="manualRow" hidden>
-<input id="manualTitle" type="text" placeholder="song title / اسم الأغنية">
-<button type="button" id="manualAdd">[add with this title]</button>
-</div>
-</form>
-
-<ol id="songList"></ol>
-<p class="empty" id="emptyState" hidden>// list is empty — <span dir="rtl" lang="ar">القائمة فاضية، الزق أول رابط فوق</span></p>
-
-<div class="tools">
-<button id="exportBtn" type="button">[export list]</button>
-<label for="importFile" style="margin:0;color:#0645ad;cursor:pointer">[import list]</label>
-<input id="importFile" class="sr" type="file" accept="application/json,.json">
-</div>
-</section>
-</div>
-
-<footer>// songs play through the official YouTube player. <span dir="rtl" lang="ar">الأغاني بتشتغل من مشغّل يوتيوب الرسمي، وقائمتك محفوظة على هاد الجهاز — صدّرها عشان تنقلها لجهاز تاني.</span></footer>
+<p class="dim">// space = play/pause · ←/→ = prev/next · ↑/↓ = volume</p>
 </main>
-
+<div id="bar"><div class="in">
+  <div id="now" class="dim">// nothing playing yet — اختار أغنية واضغط [play]</div>
+  <input type="range" id="seek" min="0" max="1000" value="0" aria-label="seek">
+  <div class="ctl">
+    <button id="prevBtn">[prev]</button>
+    <button id="playBtn">[play]</button>
+    <button id="nextBtn">[next]</button>
+    <span id="time" class="dim">0:00 / 0:00</span>
+  </div>
+</div></div>
+<audio id="audio" preload="none"></audio>
 <script>
 'use strict';
-const KEY='my-songs-v1';
-const SEED=[
- {videoId:'kmQCkFWPpdo',title:'أغنية " هل بالإمكان " (في سمايا غيوم - عازمك علي قهوة) عبدالله شاكر | Hal Belamkan - Abdallah Shaker',channel:'عبدالله شاكر - Abdallah Shaker',favourite:true},
- {videoId:'QO5zgTpIj5g',title:'من أجمل ما تلا النفيس | سورة الدخان رمضان ١٤٤٧ هـ',channel:'Ahmad alnufais | أحمد النفيس',favourite:false}
-];
-const $=id=>document.getElementById(id);
-const listEl=$('songList'),noticeEl=$('notice'),nowEl=$('nowPlaying'),box=$('playerBox');
-let songs=load(),current=-1,playing=false,random=false,favOnly=false,ytPlayer=null,apiLoading=false,pendingManualId=null;
-
-function load(){
- try{
-  const raw=localStorage.getItem(KEY);
-  if(raw===null){localStorage.setItem(KEY,JSON.stringify(SEED));return structuredClone(SEED);}
-  const parsed=JSON.parse(raw);
-  return Array.isArray(parsed)?parsed.filter(s=>s&&s.videoId&&s.title):[];
- }catch{return structuredClone(SEED);}
+const $ = s => document.querySelector(s);
+const audio = $('#audio');
+let songs = [], current = -1, shuffle = false, favOnly = false;
+let favs = new Set(JSON.parse(localStorage.getItem('mysongs-favs') || '[]'));
+$('#token').value = localStorage.getItem('mysongs-token') || '';
+const fmt = s => !isFinite(s) || s == null ? '0:00' : Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const visible = () => songs.map((s,i)=>[s,i]).filter(([s]) => !favOnly || favs.has(s.id));
+function render() {
+  const rows = visible();
+  $('#count').textContent = songs.length ? `// ${songs.length} song${songs.length>1?'s':''}` : '';
+  $('#empty').hidden = rows.length > 0;
+  $('#list').innerHTML = rows.map(([s,i]) => `
+    <div class="row${i===current?' playing':''}">
+      <button data-play="${i}">[${i===current && !audio.paused ? 'pause' : 'play'}]</button>
+      <span class="t" dir="auto">${esc(s.title)}</span>
+      <span class="meta">${s.duration ? fmt(s.duration) : ''}</span>
+      <button data-fav="${s.id}" class="${favs.has(s.id)?'fav-on':''}">[fav${favs.has(s.id)?' *':''}]</button>
+      <button data-del="${s.id}">[x]</button>
+    </div>`).join('');
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(songs));}catch{notice('could not save on this device / ما قدرت أحفظ على هاد الجهاز');}}
-function notice(msg){noticeEl.textContent=msg||'';}
-function visibleIndexes(){return songs.map((s,i)=>i).filter(i=>!favOnly||songs[i].favourite);}
-
-function render(){
- const vis=visibleIndexes();
- listEl.innerHTML='';
- $('emptyState').hidden=vis.length>0;
- for(const i of vis){
-  const s=songs[i],li=document.createElement('li');
-  if(i===current)li.className='current';
-  const title=document.createElement('span');title.className='song-title';title.dir='auto';title.textContent=s.title;
-  li.append(title);
-  if(s.channel){const c=document.createElement('span');c.className='channel';c.dir='auto';c.textContent=' — '+s.channel;li.append(c);}
-  const actions=document.createElement('span');actions.className='actions';
-  actions.append(
-   btn(i===current&&playing?'[pause]':'[play]',()=>i===current?togglePlay():playSong(i)),
-   btn(s.favourite?'[fav *]':'[fav]',()=>{s.favourite=!s.favourite;save();render();}),
-   link('[youtube]','https://www.youtube.com/watch?v='+encodeURIComponent(s.videoId)),
-   btn('[rename]',()=>renameSong(i)),
-   btn('[delete]',()=>deleteSong(i))
-  );
-  li.append(actions);listEl.append(li);
- }
- $('playBtn').textContent=playing?'[pause]':'[play]';
- $('randomBtn').textContent=random?'[random: on]':'[random: off]';
- $('randomBtn').setAttribute('aria-pressed',String(random));
- $('favFilterBtn').textContent=favOnly?'[all songs]':'[favourites]';
- $('favFilterBtn').setAttribute('aria-pressed',String(favOnly));
- nowEl.textContent=current>=0&&songs[current]?((playing?'▶ ':'')+songs[current].title):'';
-}
-function btn(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;}
-function link(label,href){const a=document.createElement('a');a.textContent=label;a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a;}
-
-function extractId(input){
- const text=String(input||'').trim();
- if(/^[A-Za-z0-9_-]{11}$/.test(text))return text;
- try{
-  const u=new URL(text);
-  const host=u.hostname.replace(/^(www\.|m\.)/,'');
-  if(host==='youtu.be')return validId(u.pathname.slice(1).split('/')[0]);
-  if(host==='youtube.com'||host==='music.youtube.com'||host==='youtube-nocookie.com'){
-   if(u.searchParams.get('v'))return validId(u.searchParams.get('v'));
-   const parts=u.pathname.split('/').filter(Boolean);
-   if(['shorts','embed','live','v'].includes(parts[0]))return validId(parts[1]);
-  }
- }catch{}
- return null;
-}
-function validId(id){return /^[A-Za-z0-9_-]{11}$/.test(id||'')?id:null;}
-
-async function addSong(videoId,manualTitle){
- if(songs.some(s=>s.videoId===videoId)){notice('already in your list / هاي الأغنية موجودة عندك أصلًا');return;}
- let title=manualTitle||'',channel='';
- if(!title){
-  try{
-   const r=await fetch('https://www.youtube.com/oembed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+videoId)+'&format=json');
-   if(!r.ok)throw new Error(r.status);
-   const data=await r.json();title=data.title||'';channel=data.author_name||'';
-  }catch{/* fall through to manual title */}
- }
- if(!title){
-  pendingManualId=videoId;$('manualRow').hidden=false;$('manualTitle').focus();
-  notice('could not fetch the title — type it and press [add with this title] / ما قدرت أجيب الاسم، اكتبه بنفسك');
-  return;
- }
- songs.push({videoId,title,channel,favourite:false});save();
- $('urlInput').value='';$('manualTitle').value='';$('manualRow').hidden=true;pendingManualId=null;
- notice('added / انضافت ✓');render();
-}
-$('addForm').addEventListener('submit',e=>{
- e.preventDefault();
- const id=extractId($('urlInput').value);
- if(!id){notice('that does not look like a YouTube link / هاد مش رابط يوتيوب');return;}
- addSong(id);
-});
-$('manualAdd').addEventListener('click',()=>{
- const t=$('manualTitle').value.trim();
- if(pendingManualId&&t)addSong(pendingManualId,t);
-});
-
-function ensureApi(){
- if(window.YT&&window.YT.Player)return;
- if(apiLoading)return;apiLoading=true;
- const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.async=true;
- s.onerror=()=>{apiLoading=false;};
- document.head.append(s);
-}
-window.onYouTubeIframeAPIReady=function(){wrapPlayer();};
-function wrapPlayer(){
- const iframe=box.querySelector('iframe');
- if(!iframe||!window.YT||!window.YT.Player)return;
- try{
-  ytPlayer=new YT.Player(iframe,{events:{
-   onStateChange:e=>{
-    if(e.data===YT.PlayerState.PLAYING){playing=true;notice('');render();}
-    else if(e.data===YT.PlayerState.PAUSED){playing=false;render();}
-    else if(e.data===YT.PlayerState.ENDED){playing=false;step(1,true);}
-   },
-   onError:()=>{
-    playing=false;render();
-    notice('this video cannot play here — use [youtube] next to it / هالفيديو ما بيشتغل هون، افتحه من رابط [youtube]');
-   }
-  }});
- }catch{ytPlayer=null;}
-}
-function playSong(i){
- if(i<0||i>=songs.length)return;
- current=i;playing=true;notice('');
- // Create the official embed synchronously inside the click so the
- // browser allows playback with sound.
- box.classList.add('has-player');box.innerHTML='';
- const iframe=document.createElement('iframe');
- iframe.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(songs[i].videoId)+'?autoplay=1&enablejsapi=1&rel=0&playsinline=1';
- iframe.title=songs[i].title;
- iframe.allow='accelerometer; autoplay; encrypted-media; picture-in-picture';
- iframe.allowFullscreen=true;
- iframe.referrerPolicy='strict-origin-when-cross-origin';
- box.append(iframe);
- ytPlayer=null;ensureApi();wrapPlayer();
- render();
-}
-function togglePlay(){
- if(current<0){const vis=visibleIndexes();if(vis.length)playSong(vis[0]);return;}
- if(ytPlayer&&ytPlayer.getPlayerState){
-  if(playing){ytPlayer.pauseVideo();playing=false;}
-  else{ytPlayer.playVideo();playing=true;}
+async function load() {
+  try { songs = (await (await fetch('/api/songs')).json()).songs || []; }
+  catch { $('#msg').textContent = 'could not load songs — جرّب refresh'; }
   render();
- }else{
-  playSong(current);
- }
 }
-function step(dir,auto){
- const vis=visibleIndexes();if(!vis.length)return;
- let next;
- if(random&&vis.length>1){
-  do{next=vis[Math.floor(Math.random()*vis.length)];}while(next===current);
- }else{
-  const pos=vis.indexOf(current);
-  next=vis[(pos+dir+vis.length)%vis.length];
- }
- if(auto&&!random&&vis.indexOf(current)===vis.length-1){playing=false;render();return;}
- playSong(next);
+function playAt(i) {
+  if (i < 0 || i >= songs.length) return;
+  if (i === current && audio.src) { audio.paused ? audio.play() : audio.pause(); return; }
+  current = i;
+  audio.src = '/audio/' + songs[i].id;
+  audio.play().catch(()=>{ $('#msg').textContent = 'playback blocked — اضغط [play] مرة تانية'; });
+  $('#now').textContent = '// now: ' + songs[i].title;
+  document.title = '▶ ' + songs[i].title;
+  render();
 }
-$('playBtn').addEventListener('click',togglePlay);
-$('nextBtn').addEventListener('click',()=>step(1,false));
-$('prevBtn').addEventListener('click',()=>step(-1,false));
-$('randomBtn').addEventListener('click',()=>{random=!random;render();});
-$('favFilterBtn').addEventListener('click',()=>{favOnly=!favOnly;render();});
-
-function renameSong(i){
- const t=prompt('New title / الاسم الجديد',songs[i].title);
- if(t&&t.trim()){songs[i].title=t.trim();save();render();}
+function step(d) {
+  const rows = visible(); if (!rows.length) return;
+  if (shuffle && d > 0) { playAt(rows[Math.floor(Math.random()*rows.length)][1]); return; }
+  const pos = rows.findIndex(([,i]) => i === current);
+  playAt(rows[(pos + d + rows.length) % rows.length][1]);
 }
-function deleteSong(i){
- if(!confirm('Delete "'+songs[i].title+'"? / أحذفها؟'))return;
- songs.splice(i,1);
- if(current===i){current=-1;playing=false;box.classList.remove('has-player');box.innerHTML='<span>// nothing playing yet</span>';ytPlayer=null;}
- else if(current>i)current--;
- save();render();
-}
-
-$('exportBtn').addEventListener('click',()=>{
- const blob=new Blob([JSON.stringify(songs,null,2)],{type:'application/json'});
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-songs.json';a.click();
- setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-});
-$('importFile').addEventListener('change',async e=>{
- const file=e.target.files[0];if(!file)return;
- try{
-  const data=JSON.parse(await file.text());
-  if(!Array.isArray(data))throw new Error('bad format');
-  let added=0;
-  for(const s of data){
-   const id=validId(s&&s.videoId)||extractId(s&&s.url);
-   if(id&&s.title&&!songs.some(x=>x.videoId===id)){
-    songs.push({videoId:id,title:String(s.title),channel:String(s.channel||''),favourite:!!s.favourite});added++;
-   }
+$('#list').addEventListener('click', async e => {
+  const play = e.target.closest('[data-play]'), fav = e.target.closest('[data-fav]'), del = e.target.closest('[data-del]');
+  if (play) playAt(+play.dataset.play);
+  if (fav) { favs.has(fav.dataset.fav) ? favs.delete(fav.dataset.fav) : favs.add(fav.dataset.fav);
+    localStorage.setItem('mysongs-favs', JSON.stringify([...favs])); render(); }
+  if (del) {
+    if (!confirm('delete this song? حذف الأغنية؟')) return;
+    const r = await fetch('/api/songs/' + del.dataset.del, { method:'DELETE', headers:{'x-admin-token':$('#token').value.trim()} });
+    $('#msg').textContent = r.ok ? 'deleted.' : 'delete failed — تأكد من الـ token';
+    if (r.ok) load();
   }
-  save();render();notice('imported '+added+' song(s) / استوردت '+added);
- }catch{notice('could not import that file / ما قدرت أستورد هالملف');}
- e.target.value='';
 });
-
-render();
+$('#playBtn').onclick = () => current >= 0 ? (audio.paused ? audio.play() : audio.pause()) : (visible()[0] && playAt(visible()[0][1]));
+$('#nextBtn').onclick = () => step(1);
+$('#prevBtn').onclick = () => step(-1);
+$('#shuffleBtn').onclick = e => { shuffle = !shuffle; e.target.textContent = `[random: ${shuffle?'on':'off'}]`; };
+$('#favFilter').onclick = e => { favOnly = !favOnly; e.target.textContent = `[favourites: ${favOnly?'on':'off'}]`; render(); };
+audio.addEventListener('play', () => { $('#playBtn').textContent = '[pause]'; render(); });
+audio.addEventListener('pause', () => { $('#playBtn').textContent = '[play]'; render(); });
+audio.addEventListener('ended', () => step(1));
+audio.addEventListener('timeupdate', () => {
+  $('#time').textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration);
+  if (audio.duration) $('#seek').value = Math.round(audio.currentTime / audio.duration * 1000);
+});
+$('#seek').addEventListener('input', e => { if (audio.duration) audio.currentTime = e.target.value / 1000 * audio.duration; });
+document.addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.code === 'Space') { e.preventDefault(); $('#playBtn').click(); }
+  if (e.key === 'ArrowRight') step(1);
+  if (e.key === 'ArrowLeft') step(-1);
+  if (e.key === 'ArrowUp') { e.preventDefault(); audio.volume = Math.min(1, audio.volume + .1); }
+  if (e.key === 'ArrowDown') { e.preventDefault(); audio.volume = Math.max(0, audio.volume - .1); }
+});
+$('#uploadBtn').onclick = async () => {
+  const f = $('#file').files[0], token = $('#token').value.trim();
+  if (!f) { $('#msg').textContent = 'choose a file first — اختار ملف'; return; }
+  if (!token) { $('#msg').textContent = 'admin token required — حط الـ token'; return; }
+  localStorage.setItem('mysongs-token', token);
+  $('#msg').textContent = 'uploading… عم يرفع ويحوّل';
+  try {
+    const r = await fetch('/api/upload', { method:'POST', body:f, headers:{
+      'x-admin-token': token,
+      'x-file-name': encodeURIComponent(f.name),
+      'x-title': encodeURIComponent($('#title').value.trim()),
+    }});
+    const d = await r.json().catch(()=>({}));
+    $('#msg').textContent = r.ok ? 'added: ' + d.song.title : 'failed: ' + (d.error || r.status);
+    if (r.ok) { $('#file').value=''; $('#title').value=''; load(); }
+  } catch { $('#msg').textContent = 'upload failed — الشبكة؟'; }
+};
+load();
 </script>
 </body>
 </html>
